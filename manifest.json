@@ -1,0 +1,9 @@
+{
+  "name": "Training",
+  "short_name": "Training",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#10151c",
+  "theme_color": "#1d55b0",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}

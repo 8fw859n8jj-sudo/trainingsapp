@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Training</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{color-scheme:light dark;--bg:#eef1f4;--card:#fff;--text:#17202b;--muted:#5b6776;--accent:#1d55b0}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#1b232e;--text:#eef2f7;--muted:#9aa7b8;--accent:#3b7be0}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:520px;font:17px -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--text);
+  padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+h1{margin:0 0 16px;font-size:2rem}
+h2{font-size:1rem;margin:24px 0 8px;color:var(--muted)}
+input,button{font:inherit;border-radius:10px;padding:12px;width:100%}
+input{border:1px solid var(--muted);background:var(--card);color:var(--text);margin-top:4px}
+label{display:block;margin-bottom:10px}
+button{border:0;background:var(--accent);color:#fff;font-weight:600}
+.row{display:flex;gap:10px}.row>*{flex:1}
+#last{color:var(--muted);min-height:1.4em;margin:0 0 10px}
+li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);padding:10px 12px;margin-bottom:6px;border-radius:10px}
+ul{list-style:none;padding:0;margin:0}
+li button{width:auto;padding:6px 10px;background:none;color:var(--muted)}
+</style>
+</head>
+<body>
+<h1>Training</h1>
+<form id="form">
+  <label>Übung<input id="name" list="names" required autocomplete="off" placeholder="z. B. Bankdrücken"></label>
+  <datalist id="names"></datalist>
+  <p id="last"></p>
+  <div class="row">
+    <label>Gewicht (kg)<input id="kg" inputmode="decimal" required></label>
+    <label>Wiederholungen<input id="reps" type="number" inputmode="numeric" min="1" required></label>
+  </div>
+  <button>Satz speichern</button>
+</form>
+<div id="history"></div>
+<h2>Datensicherung</h2>
+<div class="row">
+  <button id="export" type="button">Sichern</button>
+  <button id="import" type="button">Wiederherstellen</button>
+</div>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<script>
+const KEY = 'training-v1';
+const $ = id => document.getElementById(id);
+let sets = [];
+try { sets = JSON.parse(localStorage.getItem(KEY)) || []; }
+catch { alert('Gespeicherte Daten konnten nicht gelesen werden.'); }
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(sets)); }
+  catch { alert('Speichern fehlgeschlagen.'); }
+}
+const fmt = s => `${String(s.kg).replace('.', ',')} kg × ${s.reps}`;
+const day = t => new Date(t).toLocaleDateString('de-DE', {weekday:'short', day:'2-digit', month:'2-digit', year:'numeric'});
+
+function el(tag, text) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  return e;
+}
+function showLast() {
+  const n = $('name').value.trim().toLowerCase();
+  const s = [...sets].reverse().find(x => x.name.toLowerCase() === n);
+  $('last').textContent = s ? `Zuletzt: ${fmt(s)} (${day(s.time)})` : '';
+}
+function render() {
+  $('names').replaceChildren(...[...new Set(sets.map(s => s.name))].map(n => new Option(n)));
+  const box = $('history');
+  box.replaceChildren();
+  if (!sets.length) box.append(el('h2', 'Noch keine Sätze. Trag oben deinen ersten ein.'));
+  let current, list;
+  for (const s of [...sets].reverse()) {
+    if (day(s.time) !== current) {
+      current = day(s.time);
+      list = el('ul');
+      box.append(el('h2', current), list);
+    }
+    const li = el('li');
+    const del = el('button', 'Löschen');
+    del.onclick = () => {
+      if (!confirm('Diesen Satz löschen?')) return;
+      sets = sets.filter(x => x !== s);
+      save(); render();
+    };
+    li.append(el('span', `${s.name}: ${fmt(s)}`), del);
+    list.append(li);
+  }
+  showLast();
+}
+$('name').oninput = showLast;
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const name = $('name').value.trim();
+  const kg = Number($('kg').value.replace(',', '.'));
+  const reps = Number($('reps').value);
+  if (!name || !Number.isFinite(kg) || kg < 0 || reps < 1) return alert('Bitte Eingaben prüfen.');
+  sets.push({name, kg, reps, time: Date.now()});
+  save(); render();
+};
+$('export').onclick = async () => {
+  const file = new File([JSON.stringify(sets)], 'training-sicherung.json', {type: 'application/json'});
+  if (navigator.canShare?.({files: [file]})) return navigator.share({files: [file]}).catch(() => {});
+  const a = el('a');
+  a.href = URL.createObjectURL(file);
+  a.download = file.name;
+  a.click();
+};
+$('import').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  try {
+    const data = JSON.parse(await e.target.files[0].text());
+    if (!Array.isArray(data) || !data.every(s => s && typeof s.name === 'string' && Number.isFinite(s.kg) && Number.isFinite(s.reps) && Number.isFinite(s.time))) throw 0;
+    if (confirm(`Aktuelle Daten durch ${data.length} Sätze aus der Sicherung ersetzen?`)) {
+      sets = data; save(); render();
+    }
+  } catch { alert('Das ist keine gültige Sicherungsdatei.'); }
+  e.target.value = '';
+};
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+navigator.storage?.persist?.();
+</script>
+</body>
+</html>
