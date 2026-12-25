@@ -7,26 +7,56 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
-:root{color-scheme:light dark;--bg:#eef1f4;--card:#fff;--text:#17202b;--muted:#5b6776;--accent:#1d55b0}
-@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#1b232e;--text:#eef2f7;--muted:#9aa7b8;--accent:#3b7be0}}
+:root{color-scheme:light dark;--bg:#f1eefa;--card:#fff;--text:#1d1736;--muted:#62597f;--accent:#5b35c9;--on:#fff;--line:#c9bfe8}
+@media(prefers-color-scheme:dark){:root{--bg:#120d24;--card:#1d1638;--text:#eeeaff;--muted:#a79ecb;--accent:#6ef0b0;--on:#0d2419;--line:#3d3170}}
 *{box-sizing:border-box}
-body{margin:0 auto;max-width:520px;font:17px -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--text);
+body{margin:0 auto;max-width:520px;min-height:100vh;font:17px -apple-system,system-ui,sans-serif;color:var(--text);
+  background:var(--bg) repeating-linear-gradient(135deg,transparent 0 22px,rgba(128,100,220,.06) 22px 23px);
   padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px)}
-h1{margin:0 0 16px;font-size:2rem}
+h1{margin:0 0 16px;font-size:2rem;letter-spacing:.04em;border-bottom:3px solid var(--accent);padding-bottom:6px}
 h2{font-size:1rem;margin:24px 0 8px;color:var(--muted)}
-input,button{font:inherit;border-radius:10px;padding:12px;width:100%}
-input{border:1px solid var(--muted);background:var(--card);color:var(--text);margin-top:4px}
+input,button,select{font:inherit;border-radius:0;padding:12px;width:100%}
+input,select{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--card);color:var(--text);margin-top:4px}
 label{display:block;margin-bottom:10px}
-button{border:0;background:var(--accent);color:#fff;font-weight:600}
+button{border:0;background:var(--accent);color:var(--on);font-weight:700;
+  clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+button:disabled{opacity:.35}
+button:focus-visible{outline:2px solid var(--text);outline-offset:-5px}
 .row{display:flex;gap:10px}.row>*{flex:1}
+#status{border:1px dashed var(--line);padding:10px 12px}
 #last{color:var(--muted);min-height:1.4em;margin:0 0 10px}
-li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);padding:10px 12px;margin-bottom:6px;border-radius:10px}
 ul{list-style:none;padding:0;margin:0}
-li button{width:auto;padding:6px 10px;background:none;color:var(--muted)}
+li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border-left:4px solid var(--line);padding:10px 12px;margin-bottom:6px}
+h2 button,li button{width:auto;padding:6px 10px;background:none;color:var(--muted);clip-path:none}
+nav{margin-bottom:16px}
+nav button{background:var(--card);color:var(--text)}
+nav button[aria-current="true"]{background:var(--accent);color:var(--on)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.grid span{text-align:center;color:var(--muted);font-size:.8rem}
+.grid button{padding:10px 0;clip-path:none;background:var(--card);color:var(--text);font-weight:400}
+.grid button.done{background:var(--accent);color:var(--on);font-weight:700}
+.grid button.today{box-shadow:inset 0 0 0 2px var(--text)}
+.grid button:disabled{opacity:1}
+.ex{display:flex;gap:8px;margin-bottom:8px}
+.ex button,.ex input{flex:1;width:0;margin:0}
 </style>
 </head>
 <body>
 <h1>Training</h1>
+<nav class="row">
+  <button id="tabTrain" type="button" aria-current="true">Training</button>
+  <button id="tabCal" type="button" aria-current="false">Kalender</button>
+</nav>
+<main id="pageTrain">
+<label>Trainingsplan
+  <select id="plan"><option>Brust</option><option>Rücken</option><option>Brust und Rücken</option><option>Sonstiges</option></select>
+</label>
+<div class="row">
+  <button id="start" type="button">Training starten</button>
+  <button id="stop" type="button">Training beenden</button>
+</div>
+<p id="status"></p>
+<div id="exercises"></div>
 <form id="form">
   <label>Übung<input id="name" list="names" required autocomplete="off" placeholder="z. B. Bankdrücken"></label>
   <datalist id="names"></datalist>
@@ -35,7 +65,7 @@ li button{width:auto;padding:6px 10px;background:none;color:var(--muted)}
     <label>Gewicht (kg)<input id="kg" inputmode="decimal" required></label>
     <label>Wiederholungen<input id="reps" type="number" inputmode="numeric" min="1" required></label>
   </div>
-  <button>Satz speichern</button>
+  <button id="add">Satz speichern</button>
 </form>
 <div id="history"></div>
 <h2>Datensicherung</h2>
@@ -44,15 +74,32 @@ li button{width:auto;padding:6px 10px;background:none;color:var(--muted)}
   <button id="import" type="button">Wiederherstellen</button>
 </div>
 <input id="file" type="file" accept=".json,application/json" hidden>
+</main>
+<main id="pageCal" hidden><div id="calendar"></div></main>
 <script>
 const KEY = 'training-v1';
+const RENAMED = {gemischt: 'Brust und Rücken', sonstiges: 'Sonstiges'};
+const planName = p => RENAMED[p] || p;
+// Feste Übungen je Plan: [Name, Standardbeschreibung]
+const EXERCISES = {Brust: [['Brustpresse', 'Pos. 5'], ['Kurzhantel', 'Schräg']]};
+const NKEY = 'training-notes-v1';
+let notes = {};
+const SKEY = 'training-sessions-v1';
 const $ = id => document.getElementById(id);
-let sets = [];
-try { sets = JSON.parse(localStorage.getItem(KEY)) || []; }
+let sets = [], sessions = [];
+try {
+  sets = JSON.parse(localStorage.getItem(KEY)) || [];
+  sessions = JSON.parse(localStorage.getItem(SKEY)) || [];
+  notes = JSON.parse(localStorage.getItem(NKEY)) || {};
+}
 catch { alert('Gespeicherte Daten konnten nicht gelesen werden.'); }
 
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(sets)); }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(sets));
+    localStorage.setItem(SKEY, JSON.stringify(sessions));
+    localStorage.setItem(NKEY, JSON.stringify(notes));
+  }
   catch { alert('Speichern fehlgeschlagen.'); }
 }
 const fmt = s => `${String(s.kg).replace('.', ',')} kg × ${s.reps}`;
@@ -68,30 +115,151 @@ function showLast() {
   const s = [...sets].reverse().find(x => x.name.toLowerCase() === n);
   $('last').textContent = s ? `Zuletzt: ${fmt(s)} (${day(s.time)})` : '';
 }
-function render() {
-  $('names').replaceChildren(...[...new Set(sets.map(s => s.name))].map(n => new Option(n)));
-  const box = $('history');
-  box.replaceChildren();
-  if (!sets.length) box.append(el('h2', 'Noch keine Sätze. Trag oben deinen ersten ein.'));
-  let current, list;
-  for (const s of [...sets].reverse()) {
-    if (day(s.time) !== current) {
-      current = day(s.time);
-      list = el('ul');
-      box.append(el('h2', current), list);
-    }
+const clock = t => new Date(t).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
+const running = () => sessions.find(t => !t.end);
+
+function delButton(question, action) {
+  const b = el('button', 'Löschen');
+  b.type = 'button';
+  b.onclick = () => {
+    if (!confirm(question)) return;
+    action(); save(); render();
+  };
+  return b;
+}
+function setList(items) {
+  const list = el('ul');
+  for (const s of [...items].reverse()) {
     const li = el('li');
-    const del = el('button', 'Löschen');
-    del.onclick = () => {
-      if (!confirm('Diesen Satz löschen?')) return;
-      sets = sets.filter(x => x !== s);
-      save(); render();
-    };
-    li.append(el('span', `${s.name}: ${fmt(s)}`), del);
+    li.append(el('span', `${s.name}: ${fmt(s)}`),
+      delButton('Diesen Satz löschen?', () => sets = sets.filter(x => x !== s)));
     list.append(li);
   }
-  showLast();
+  return list;
 }
+let selected = null;   // angetippter Tag
+const dayKey = t => new Date(t).toDateString();
+
+function details(date) {
+  const box = el('div');
+  box.id = 'details';
+  box.append(el('h2', day(date)));
+  for (const t of sessions.filter(t => dayKey(t.start) === dayKey(date))) {
+    const end = t.end ? ` bis ${clock(t.end)}` : ', läuft';
+    box.append(el('h2', `${planName(t.plan)}: ${clock(t.start)}${end}`),
+      setList(sets.filter(s => s.session === t.start)));
+  }
+  const rest = sets.filter(s => dayKey(s.time) === dayKey(date) && !sessions.some(t => t.start === s.session));
+  if (rest.length) box.append(el('h2', 'Sätze ohne Training'), setList(rest));
+  return box;
+}
+// Alle Monate untereinander, vom ersten Training bis heute
+function renderCalendar() {
+  const now = new Date();
+  const first = new Date(Math.min(Date.now(), ...sessions.map(t => t.start), ...sets.map(s => s.time)));
+  const done = new Set([...sessions.map(t => dayKey(t.start)), ...sets.map(s => dayKey(s.time))]);
+  const months = [];
+  for (let m = new Date(first.getFullYear(), first.getMonth(), 1);
+       m <= now;
+       m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+    const section = el('section');
+    const title = el('h2', m.toLocaleDateString('de-DE', {month:'long', year:'numeric'}));
+    const grid = el('div');
+    grid.className = 'grid';
+    grid.append(...['Mo','Di','Mi','Do','Fr','Sa','So'].map(d => el('span', d)));
+    for (let i = (m.getDay() + 6) % 7; i > 0; i--) grid.append(el('span'));
+    const length = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    for (let d = 1; d <= length; d++) {
+      const date = new Date(m.getFullYear(), m.getMonth(), d);
+      const key = dayKey(date);
+      const b = el('button', String(d));
+      b.type = 'button';
+      b.className = (done.has(key) ? 'done' : '') + (key === dayKey(now) ? ' today' : '');
+      b.disabled = !done.has(key);
+      b.onclick = () => {
+        selected = key;
+        const y = window.scrollY;
+        renderCalendar();
+        window.scrollTo(0, y);
+      };
+      grid.append(b);
+    }
+    section.append(title, grid);
+    if (selected && done.has(selected) && new Date(selected).getMonth() === m.getMonth()
+        && new Date(selected).getFullYear() === m.getFullYear()) section.append(details(new Date(selected)));
+    if (m.getMonth() === now.getMonth() && m.getFullYear() === now.getFullYear()) section.id = 'thisMonth';
+    months.push(section);
+  }
+  $('calendar').replaceChildren(...months);
+}
+function showPage(calendar) {
+  $('pageTrain').hidden = calendar;
+  $('pageCal').hidden = !calendar;
+  $('tabTrain').ariaCurrent = String(!calendar);
+  $('tabCal').ariaCurrent = String(calendar);
+  if (calendar) { renderCalendar(); $('thisMonth').scrollIntoView(); }
+  else window.scrollTo(0, 0);
+}
+$('tabTrain').onclick = () => showPage(false);
+$('tabCal').onclick = () => showPage(true);
+
+function renderExercises() {
+  const rows = (EXERCISES[$('plan').value] || []).map(([name, standard]) => {
+    const row = el('div');
+    row.className = 'ex';
+    const pick = el('button', name);
+    pick.type = 'button';
+    pick.onclick = () => { $('name').value = name; showLast(); };
+    const note = el('input');
+    note.value = notes[name] ?? standard;
+    note.ariaLabel = `Beschreibung ${name}`;
+    note.onchange = () => { notes[name] = note.value.trim(); save(); };
+    row.append(pick, note);
+    return row;
+  });
+  $('exercises').replaceChildren(...rows);
+}
+$('plan').onchange = renderExercises;
+
+function render() {
+  $('names').replaceChildren(...[...new Set([...Object.values(EXERCISES).flat().map(x => x[0]), ...sets.map(s => s.name)])].map(n => new Option(n)));
+  const active = running();
+  $('start').disabled = $('plan').disabled = !!active;
+  $('stop').disabled = $('add').disabled = !active;
+  if (active) $('plan').value = planName(active.plan);
+  $('status').textContent = active
+    ? `${planName(active.plan)} läuft seit ${day(active.start)}, ${clock(active.start)} Uhr`
+    : 'Starte ein Training, um Sätze zu speichern.';
+
+  const box = $('history');
+  box.replaceChildren();
+  for (const t of [...sessions].reverse()) {
+    let time = `${day(t.start)}, ${clock(t.start)}`;
+    time += t.end ? ` bis ${clock(t.end)} Uhr (${Math.round((t.end - t.start) / 60000)} min)` : ' Uhr, läuft';
+    const h = el('h2', `${planName(t.plan)}: ${time} `);
+    h.append(delButton('Dieses Training mit allen Sätzen löschen?', () => {
+      sessions = sessions.filter(x => x !== t);
+      sets = sets.filter(s => s.session !== t.start);
+    }));
+    box.append(h, setList(sets.filter(s => s.session === t.start)));
+  }
+  const rest = sets.filter(s => !sessions.some(t => t.start === s.session));
+  if (rest.length) box.append(el('h2', 'Sätze ohne Training'), setList(rest));
+  showLast();
+  renderExercises();
+  renderCalendar();
+}
+$('start').onclick = () => {
+  if (running()) return;
+  sessions.push({plan: $('plan').value, start: Date.now(), end: null});
+  save(); render();
+};
+$('stop').onclick = () => {
+  const t = running();
+  if (!t || !confirm('Training beenden?')) return;
+  t.end = Date.now();
+  save(); render();
+};
 $('name').oninput = showLast;
 $('form').onsubmit = e => {
   e.preventDefault();
@@ -99,11 +267,13 @@ $('form').onsubmit = e => {
   const kg = Number($('kg').value.replace(',', '.'));
   const reps = Number($('reps').value);
   if (!name || !Number.isFinite(kg) || kg < 0 || reps < 1) return alert('Bitte Eingaben prüfen.');
-  sets.push({name, kg, reps, time: Date.now()});
+  const t = running();
+  if (!t) return;
+  sets.push({name, kg, reps, time: Date.now(), session: t.start});
   save(); render();
 };
 $('export').onclick = async () => {
-  const file = new File([JSON.stringify(sets)], 'training-sicherung.json', {type: 'application/json'});
+  const file = new File([JSON.stringify({sets, sessions, notes})], 'training-sicherung.json', {type: 'application/json'});
   if (navigator.canShare?.({files: [file]})) return navigator.share({files: [file]}).catch(() => {});
   const a = el('a');
   a.href = URL.createObjectURL(file);
@@ -113,10 +283,13 @@ $('export').onclick = async () => {
 $('import').onclick = () => $('file').click();
 $('file').onchange = async e => {
   try {
-    const data = JSON.parse(await e.target.files[0].text());
+    const raw = JSON.parse(await e.target.files[0].text());
+    const data = Array.isArray(raw) ? raw : raw.sets;   // alte Sicherungen: nur Sätze
+    const trainings = Array.isArray(raw) ? [] : raw.sessions;
+    if (!Array.isArray(trainings) || !trainings.every(t => t && typeof t.plan === 'string' && Number.isFinite(t.start) && (t.end === null || Number.isFinite(t.end)))) throw 0;
     if (!Array.isArray(data) || !data.every(s => s && typeof s.name === 'string' && Number.isFinite(s.kg) && Number.isFinite(s.reps) && Number.isFinite(s.time))) throw 0;
     if (confirm(`Aktuelle Daten durch ${data.length} Sätze aus der Sicherung ersetzen?`)) {
-      sets = data; save(); render();
+      sets = data; sessions = trainings; notes = raw.notes || notes; save(); render();
     }
   } catch { alert('Das ist keine gültige Sicherungsdatei.'); }
   e.target.value = '';
