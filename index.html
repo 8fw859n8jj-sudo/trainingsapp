@@ -38,7 +38,7 @@ nav button[aria-current="true"]{background:var(--accent);color:var(--on)}
 .grid button.today{box-shadow:inset 0 0 0 2px var(--text)}
 .grid button:disabled{opacity:1}
 .ex{background:var(--card);border-left:4px solid var(--accent);padding:10px;margin-bottom:10px}
-.ex h3,.group h3{margin:0;font-size:1rem}
+input.name{font-weight:700;border:0;padding:2px 0;margin:0;background:none}
 .note,input.note{font-style:italic;font-size:16px;color:var(--muted);margin:0 0 6px}
 input.note{border:0;padding:2px 0}
 .group{margin-bottom:12px}
@@ -46,26 +46,51 @@ input.note{border:0;padding:2px 0}
 .satz{display:flex;align-items:center;gap:6px;margin-top:6px}
 .satz span{flex:none;width:3.6em}
 .satz input{flex:1;width:0;margin:0;padding:8px;border-left-width:1px;background:var(--bg)}
+summary{padding:10px 0;color:var(--accent);font-weight:700}
+details button{margin-bottom:8px}
+input[readonly]{opacity:.65}
+button.danger{background:#b3261e;color:#fff;margin:10px 0}
+.values{margin:0 0 10px;font-size:.9rem;color:var(--muted)}
+.unit{border:3px solid var(--c);background:var(--card);margin:14px 0;padding:0 10px 4px}
+.unit>h2{background:var(--c);color:#fff;font-size:1.4rem;margin:0 -10px 10px;padding:10px}
+.unit .group h3,.unit input.name{font-size:1.2rem;color:var(--text);border-bottom:3px solid var(--c);margin-bottom:6px}
+.fab{position:fixed;right:max(16px,calc(50% - 244px));bottom:calc(env(safe-area-inset-bottom) + 20px);width:64px;height:64px;padding:0;border-radius:50%;clip-path:none;font-size:2.4rem;box-shadow:0 4px 14px rgba(0,0,0,.45);border:3px solid var(--card)}
+#pageCal{padding-bottom:90px}
+dialog{width:min(92vw,420px);background:var(--bg);color:var(--text);border:3px solid var(--accent);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.stat{background:var(--card);border:3px solid var(--c,var(--line));padding:10px;margin-bottom:10px}
+.stat h3{margin:0 0 6px;font-size:1.2rem}
+.stat p{display:flex;justify-content:space-between;gap:10px;margin:4px 0}
+.stat p.sub{padding-left:18px}
+.stat summary{display:flex;justify-content:space-between;gap:10px;padding:4px 0;color:var(--text);font-weight:400}
+.stat p.gap{margin-top:1.4em}
+.stat p.rule{border-top:2px solid var(--muted);padding-top:6px;margin-top:6px}
+.stat summary span:last-child{font-weight:700}
+.stat button.link{display:flex;justify-content:space-between;gap:10px;padding:10px 0;background:none;color:var(--text);clip-path:none;font-weight:400}
+.stat button.link span:last-child{font-weight:700;text-decoration:underline}
+dialog .unit{margin-top:0}
+.stat p span:last-child{text-align:right;font-weight:700}
+#edit{margin-top:1.4em;margin-bottom:10px}
 </style>
 </head>
 <body>
-<h1>Training</h1>
 <nav class="row">
   <button id="tabTrain" type="button" aria-current="true">Training</button>
   <button id="tabCal" type="button" aria-current="false">Kalender</button>
+  <button id="tabStat" type="button" aria-current="false">Statistik</button>
 </nav>
 <main id="pageTrain">
 <label>Trainingsplan
-  <select id="plan"><option>Brust</option><option>Rücken</option><option>Brust und Rücken</option><option>Sonstiges</option></select>
+  <select id="plan"><option>Brust</option><option>Rücken</option></select>
 </label>
 <div class="row">
   <button id="start" type="button">Training starten</button>
   <button id="stop" type="button">Training beenden</button>
 </div>
 <p id="status"></p>
+<button id="edit" type="button">Bearbeiten</button>
 <div id="exercises"></div>
 <datalist id="names"></datalist>
-<div id="history"></div>
 <h2>Datensicherung</h2>
 <div class="row">
   <button id="export" type="button">Sichern</button>
@@ -73,7 +98,37 @@ input.note{border:0;padding:2px 0}
 </div>
 <input id="file" type="file" accept=".json,application/json" hidden>
 </main>
-<main id="pageCal" hidden><div id="calendar"></div></main>
+<main id="pageCal" hidden>
+<div class="row">
+  <label>Monat<select id="calMonth"></select></label>
+  <label>Jahr<select id="calYear"></select></label>
+</div>
+<button id="calNow" type="button">Aktuell</button>
+<div id="calendar"></div>
+<button id="addUnit" class="fab" type="button" aria-label="Training manuell eintragen">+</button>
+</main>
+<main id="pageStat" hidden><div class="row">
+  <label>Jahr<select id="statYear"></select></label>
+  <label>Monat<select id="statMonth"></select></label>
+</div>
+<div id="statistics"></div></main>
+<dialog id="unitDialog">
+  <div id="unitContent"></div>
+  <button id="unitClose" type="button">Schließen</button>
+</dialog>
+<dialog id="doneDialog">
+  <h2>Training beendet</h2>
+  <p id="sumTime"></p><p id="sumWeight"></p><p id="sumReps"></p>
+  <button id="doneClose" type="button">Schließen</button>
+</dialog>
+<dialog id="addDialog">
+  <h2>Training eintragen</h2>
+  <label>Auswahl<select id="kind"><option value="">– bitte wählen –</option><option>Laufen</option><option>Radfahren</option><option>Fußball</option></select></label>
+  <label>Oder eigener Name<input id="custom" autocomplete="off"></label>
+  <label>Datum<input id="addDate" type="date"></label>
+  <label>Beginn<input id="addTime" type="time"></label>
+  <div class="row"><button id="addCancel" type="button">Abbrechen</button><button id="addSave" type="button">Speichern</button></div>
+</dialog>
 <script>
 const KEY = 'training-v1';
 const RENAMED = {gemischt: 'Brust und Rücken', sonstiges: 'Sonstiges'};
@@ -81,7 +136,16 @@ const planName = p => RENAMED[p] || p;
 // Feste Übungen je Plan: [Name, Standardbeschreibung]
 const EXERCISES = {Brust: [['Brustpresse', 'Pos. 5'], ['Kurzhantel', 'Schräg'],
   ['Trizeps', 'Kabelturm separat'], ['Brustfly', 'Position 6'],
-  ['kleine obere Brust', 'Position 3'], ['Trizeps drücken', '']]};
+  ['untere Brust', 'Position 3'], ['Trizeps drücken', '']],
+  Rücken: [['Rudern', 'Kabelturm separat'], ['Preachercurls', ''], ['Latzug', 'Kabelturm separat'],
+  ['Hammercurls', ''], ['Rücken fly', 'Pos. 3']]};
+const MKEY = 'training-names-v1';
+let names = {};   // geänderte Namen der festen Übungen: Standardname -> neuer Name
+const nameOf = standard => names[standard] ?? standard;
+const PKEY = 'training-plans-v1';
+let plans = {};   // bearbeitete Pläne: Plan -> Liste der Übungsnamen
+let editing = false;
+const listOf = plan => plans[plan] ?? (EXERCISES[plan] || []).map(x => nameOf(x[0]));
 const NKEY = 'training-notes-v1';
 let notes = {};
 const SKEY = 'training-sessions-v1';
@@ -91,6 +155,8 @@ try {
   sets = JSON.parse(localStorage.getItem(KEY)) || [];
   sessions = JSON.parse(localStorage.getItem(SKEY)) || [];
   notes = JSON.parse(localStorage.getItem(NKEY)) || {};
+  names = JSON.parse(localStorage.getItem(MKEY)) || {};
+  plans = JSON.parse(localStorage.getItem(PKEY)) || {};
 }
 catch { alert('Gespeicherte Daten konnten nicht gelesen werden.'); }
 
@@ -99,9 +165,20 @@ function save() {
     localStorage.setItem(KEY, JSON.stringify(sets));
     localStorage.setItem(SKEY, JSON.stringify(sessions));
     localStorage.setItem(NKEY, JSON.stringify(notes));
+    localStorage.setItem(MKEY, JSON.stringify(names));
+    localStorage.setItem(PKEY, JSON.stringify(plans));
   }
   catch { alert('Speichern fehlgeschlagen.'); }
 }
+// Früher "kleine obere Brust", jetzt "untere Brust": gespeicherte Einträge mitnehmen
+function migrate() {
+  sets.forEach(s => { if (s.name === 'kleine obere Brust') s.name = 'untere Brust'; });
+  if ('kleine obere Brust' in notes) {
+    notes['untere Brust'] = notes['kleine obere Brust'];
+    delete notes['kleine obere Brust'];
+  }
+}
+migrate();
 const fmt = s => `${String(s.kg).replace('.', ',')} kg × ${s.reps}`;
 const day = t => new Date(t).toLocaleDateString('de-DE', {weekday:'short', day:'2-digit', month:'2-digit', year:'numeric'});
 
@@ -122,13 +199,13 @@ function delButton(question, action) {
   };
   return b;
 }
-function setList(items) {
+function setList(items, plain) {
   const box = el('div');
   for (const name of new Set(items.map(s => s.name))) {
     const own = items.filter(s => s.name === name).sort((a, b) => (a.nr || 0) - (b.nr || 0) || a.time - b.time);
     const group = el('div'), list = el('ul');
     group.className = 'group';
-    group.append(el('h3', name));
+    group.append(plain ? el('h3', name) : nameInput(name));
     const text = own.find(s => s.note)?.note;
     if (text) {
       const note = el('p', text);
@@ -137,8 +214,8 @@ function setList(items) {
     }
     own.forEach((s, i) => {
       const li = el('li');
-      li.append(el('span', `Satz ${s.nr || i + 1}: ${fmt(s)}`),
-        delButton('Diesen Satz löschen?', () => sets = sets.filter(x => x !== s)));
+      li.append(el('span', `Satz ${s.nr || i + 1}: ${fmt(s)}`));
+      if (!plain) li.append(delButton('Diesen Satz löschen?', () => sets = sets.filter(x => x !== s)));
       list.append(li);
     });
     group.append(list);
@@ -149,28 +226,160 @@ function setList(items) {
 let selected = null;   // angetippter Tag
 const dayKey = t => new Date(t).toDateString();
 
+const COLORS = {Brust: '#c2255c', Rücken: '#1864ab', Laufen: '#2b7a3b', Fußball: '#b8400a', Radfahren: '#0b7285'};
+let openEditor = null;   // neu angelegtes Training: Werte-Eingabe aufgeklappt
+// kcal aus Fett = kcal × Fettverbrennung %
+function fatKcal(kcal, percent) {
+  const k = Number(String(kcal ?? '').replace(/\./g, '').replace(',', '.'));
+  const f = Number(String(percent ?? '').replace('%', '').replace(',', '.'));
+  return kcal && percent && k > 0 && f >= 0 && f <= 100 ? Math.round(k * f / 100) : null;
+}
+// Schlüssel, Beschriftung
+const FIELDS = [['dauer', 'Dauer'], ['distanz', 'Distanz (km)'], ['hfAvg', 'Ø Herzfrequenz'],
+  ['hfMin', 'Min. Herzfrequenz'], ['hfMax', 'Max. Herzfrequenz'], ['kcal', 'kcal'],
+  ['fett', 'Fettverbrennung %'], ['paceAvg', 'Ø min/km'], ['paceMax', 'Max. min/km']];
+// Feste Formate: Ziffern füllen von rechts auf
+const MASKS = {dauer: '00:00:00', distanz: '00:00'};
+function mask(key, value) {
+  const length = MASKS[key].replace(/:/g, '').length;
+  const digits = value.replace(/\D/g, '').replace(/^0+/, '').slice(-length);
+  return digits ? digits.padStart(length, '0').match(/../g).join(':') : '';
+}
+// Auch früher gespeicherte Werte (z. B. "5,21") ins neue Format bringen
+function formatted(key, value) {
+  if (!value || !MASKS[key]) return value ?? '';
+  if (key === 'distanz' && /^\d+([.,]\d+)?$/.test(value))
+    value = Number(value.replace(',', '.')).toFixed(2);
+  return mask(key, value);
+}
+const FOOTBALL = {kcalPerHour: 480, fatPercent: 50};
+function dataOf(t) {
+  if (planName(t.plan) !== 'Fußball') return t.data;
+  const dauer = formatted('dauer', t.data?.dauer);
+  if (!dauer) return {};
+  const [h, m, sec] = dauer.split(':').map(Number);
+  const kcal = Math.round(FOOTBALL.kcalPerHour * (h + m / 60 + sec / 3600));
+  return {dauer, kcal: String(kcal), fett: String(FOOTBALL.fatPercent)};
+}
+function valueLine(t) {
+  const data = dataOf(t);
+  const text = FIELDS.filter(([key]) => data?.[key]).map(([key, label]) => `${label}: ${formatted(key, data[key])}`)
+    .concat(fatKcal(data?.kcal, data?.fett) === null ? [] : [`kcal aus Fett: ${fatKcal(data.kcal, data.fett)}`]).join(' · ');
+  const line = el('p', text);
+  line.className = 'values';
+  return line;
+}
+function valueEditor(t) {
+  const box = el('details');
+  box.append(el('summary', 'Werte eintragen oder bearbeiten'));
+  const football = planName(t.plan) === 'Fußball';
+  const inputs = FIELDS.filter(([key]) => !football || ['dauer', 'kcal', 'fett'].includes(key)).map(([key, label]) => {
+    const wrap = el('label', label), input = el('input');
+    input.value = formatted(key, dataOf(t)?.[key]);
+    input.readOnly = football && key !== 'dauer';
+    if (MASKS[key]) {
+      input.inputMode = 'numeric';
+      input.placeholder = MASKS[key];
+    }
+    wrap.append(input);
+    box.append(wrap);
+    return [key, input];
+  });
+  const field = key => inputs.find(x => x[0] === key)[1];
+  for (const [key, input] of inputs) if (MASKS[key]) input.oninput = () => {
+    input.value = mask(key, input.value);
+    if (football) {
+      const data = dataOf({plan: t.plan, data: {dauer: input.value}});
+      field('kcal').value = data.kcal ?? 0;
+      field('fett').value = FOOTBALL.fatPercent;
+      showFat();
+    }
+  };
+  // Berechneter Wert als nicht änderbares Feld
+  const fatWrap = el('label', 'kcal aus Fett'), fat = el('input');
+  fat.readOnly = true;
+  fatWrap.append(fat);
+  const showFat = () => fat.value = fatKcal(field('kcal').value, field('fett').value) ?? 0;
+  field('kcal').oninput = field('fett').oninput = showFat;
+  if (football) {
+    field('kcal').value ||= 0;
+    field('fett').value ||= FOOTBALL.fatPercent;
+  }
+  showFat();
+  const store = el('button', 'Werte speichern'), remove = el('button', 'Training löschen');
+  store.type = remove.type = 'button';
+  remove.className = 'danger';
+  store.onclick = () => {
+    t.data = Object.fromEntries(inputs.map(([key, input]) => [key, String(input.value).trim()]));
+    openEditor = null;
+    save(); render(true);
+  };
+  remove.onclick = () => {
+    if (!confirm(`Training "${planName(t.plan)}" mit allen Werten und Sätzen wirklich löschen?`)) return;
+    sessions = sessions.filter(x => x !== t);
+    sets = sets.filter(x => x.session !== t.start);
+    save(); render();
+  };
+  const edit = el('button', 'Werte bearbeiten');
+  edit.type = 'button';
+  const saved = Object.values(t.data ?? {}).some(Boolean);
+  const lock = locked => {
+    for (const [key, input] of inputs) input.readOnly = locked || (football && key !== 'dauer');
+    store.disabled = locked;
+    edit.disabled = !locked;
+  };
+  edit.onclick = () => lock(false);
+  lock(saved);
+  box.open = t.start === openEditor;
+  box.append(fatWrap, edit, store, remove);
+  return box;
+}
+
 function details(date) {
   const box = el('div');
   box.id = 'details';
   box.append(el('h2', day(date)));
   for (const t of sessions.filter(t => dayKey(t.start) === dayKey(date))) {
-    const end = t.end ? ` bis ${clock(t.end)}` : ', läuft';
-    box.append(el('h2', `${planName(t.plan)}: ${clock(t.start)}${end}`),
-      setList(sets.filter(s => s.session === t.start)));
+    const end = t.manual ? '' : t.end ? ` bis ${clock(t.end)}` : ', läuft';
+    const unit = el('div');
+    unit.className = 'unit';
+    unit.style.cssText = `--c:${COLORS[planName(t.plan)] || '#6741d9'}`;
+    unit.append(el('h2', `${planName(t.plan)} · ${clock(t.start)}${end}`), valueLine(t));
+    const own = sets.filter(s => s.session === t.start);
+    if (own.length) {
+      const drop = el('details');
+      drop.append(el('summary', `Übungen anzeigen (${new Set(own.map(s => s.name)).size})`), setList(own));
+      unit.append(drop);
+    }
+    unit.append(valueEditor(t));
+    box.append(unit);
   }
   const rest = sets.filter(s => dayKey(s.time) === dayKey(date) && !sessions.some(t => t.start === s.session));
   if (rest.length) box.append(el('h2', 'Sätze ohne Training'), setList(rest));
   return box;
 }
-// Alle Monate untereinander, vom ersten Training bis heute
+let view = null;   // null = "Aktuell", sonst gewählter Monat {year, month}
+const monthName = m => new Date(2026, m, 1).toLocaleDateString('de-DE', {month: 'long'});
+function options(select, list, value) {
+  select.replaceChildren(...list.map(([v, text]) => {
+    const o = el('option', text);
+    o.value = String(v);
+    return o;
+  }));
+  select.value = String(value);
+}
+// Gewählter Monat und die beiden davor, der angetippte Tag steht darunter
 function renderCalendar() {
   const now = new Date();
-  const first = new Date(Math.min(Date.now(), ...sessions.map(t => t.start), ...sets.map(s => s.time)));
+  const end = view ? new Date(view.year, view.month, 1) : new Date(now.getFullYear(), now.getMonth(), 1);
   const done = new Set([...sessions.map(t => dayKey(t.start)), ...sets.map(s => dayKey(s.time))]);
-  const months = [];
-  for (let m = new Date(first.getFullYear(), first.getMonth(), 1);
-       m <= now;
-       m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+  const firstYear = new Date(Math.min(Date.now(), ...sessions.map(t => t.start), ...sets.map(s => s.time))).getFullYear();
+  options($('calMonth'), [...Array(12).keys()].map(m => [m, monthName(m)]), end.getMonth());
+  options($('calYear'), Array.from({length: now.getFullYear() - firstYear + 1}, (_, i) => [firstYear + i, String(firstYear + i)]), end.getFullYear());
+  const parts = [];
+  let shown = false;
+  for (let offset = 0; offset >= -2; offset--) {
+    const m = new Date(end.getFullYear(), end.getMonth() + offset, 1);
     const section = el('section');
     const title = el('h2', m.toLocaleDateString('de-DE', {month:'long', year:'numeric'}));
     const grid = el('div');
@@ -187,32 +396,213 @@ function renderCalendar() {
       b.disabled = !done.has(key);
       b.onclick = () => {
         selected = key;
-        const y = window.scrollY;
         renderCalendar();
-        window.scrollTo(0, y);
+        $('details')?.scrollIntoView();
       };
+      if (key === selected && done.has(key)) shown = true;
       grid.append(b);
     }
     section.append(title, grid);
-    if (selected && done.has(selected) && new Date(selected).getMonth() === m.getMonth()
-        && new Date(selected).getFullYear() === m.getFullYear()) section.append(details(new Date(selected)));
-    if (m.getMonth() === now.getMonth() && m.getFullYear() === now.getFullYear()) section.id = 'thisMonth';
-    months.push(section);
+    parts.push(section);
   }
-  $('calendar').replaceChildren(...months);
+  if (shown) parts.push(details(new Date(selected)));
+  $('calendar').replaceChildren(...parts);
 }
-function showPage(calendar) {
-  $('pageTrain').hidden = calendar;
-  $('pageCal').hidden = !calendar;
-  $('tabTrain').ariaCurrent = String(!calendar);
-  $('tabCal').ariaCurrent = String(calendar);
-  if (calendar) { renderCalendar(); $('thisMonth').scrollIntoView(); }
-  else window.scrollTo(0, 0);
+$('calMonth').onchange = $('calYear').onchange = () => {
+  view = {year: Number($('calYear').value), month: Number($('calMonth').value)};
+  selected = null;
+  renderCalendar();
+};
+$('calNow').onclick = () => {
+  view = selected = null;
+  renderCalendar();
+};
+const pad = n => String(n).padStart(2, '0');
+$('addUnit').onclick = () => {
+  const d = selected ? new Date(selected) : new Date(), now = new Date();
+  const iso = x => `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
+  $('kind').value = $('custom').value = '';
+  $('addDate').value = iso(d);
+  $('addDate').max = iso(now);
+  $('addTime').value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  $('addDialog').showModal();
+};
+$('addCancel').onclick = () => $('addDialog').close();
+$('addSave').onclick = () => {
+  const plan = $('custom').value.trim() || $('kind').value;
+  let start = new Date(`${$('addDate').value}T${$('addTime').value}`).getTime();
+  if (!plan || !Number.isFinite(start)) return alert('Bitte Training, Datum und Uhrzeit angeben.');
+  if (start > Date.now()) return alert('Der Zeitpunkt liegt in der Zukunft.');
+  while (sessions.some(t => t.start === start)) start++;
+  sessions.push({plan, start, end: start, manual: true});
+  sessions.sort((a, b) => a.start - b.start);
+  selected = new Date(start).toDateString();
+  openEditor = start;
+  const d = new Date(start), now = new Date();
+  const back = (now.getFullYear() - d.getFullYear()) * 12 + now.getMonth() - d.getMonth();
+  view = back > 2 ? {year: d.getFullYear(), month: d.getMonth()} : null;
+  $('addDialog').close();
+  save(); render(true);
+  $('details')?.scrollIntoView();
+};
+const num = v => Number(String(v ?? '').replace(/\./g, '').replace(',', '.')) || 0;
+const amount = v => Math.round(v).toLocaleString('de-DE');
+const weightOf = list => list.reduce((sum, x) => sum + x.kg * x.reps, 0);
+const duration = seconds => [seconds / 3600, seconds % 3600 / 60, seconds % 60]
+  .map(n => String(Math.floor(n)).padStart(2, '0')).join(':');
+// Eingegebene Dauer hat Vorrang, sonst die gestoppte Zeit
+function secondsOf(t) {
+  const typed = formatted('dauer', dataOf(t)?.dauer);
+  if (typed) return typed.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+  return t.manual ? 0 : Math.round((t.end - t.start) / 1000);
 }
-$('tabTrain').onclick = () => showPage(false);
-$('tabCal').onclick = () => showPage(true);
+function showUnit(t) {
+  const own = sets.filter(s => s.session === t.start);
+  const unit = el('div');
+  unit.className = 'unit';
+  unit.style.cssText = `--c:${COLORS[planName(t.plan)] || '#6741d9'}`;
+  const time = t.manual ? clock(t.start) : `${clock(t.start)} bis ${clock(t.end)}`;
+  unit.append(el('h2', planName(t.plan)), el('p', `${day(t.start)}, ${time} Uhr`));
+  const data = dataOf(t) ?? {}, football = planName(t.plan) === 'Fußball';
+  const rows = FIELDS.filter(([key]) => !football || ['dauer', 'kcal', 'fett'].includes(key))
+    .map(([key, label]) => [label, formatted(key, data[key]) || (key === 'dauer' && !t.manual ? duration(secondsOf(t)) : ''), MASKS[key]]);
+  rows.push(['kcal aus Fett', fatKcal(data.kcal, data.fett) ?? 0]);
+  for (const [label, value, placeholder] of rows) {
+    const wrap = el('label', label), input = el('input');
+    input.value = value;
+    input.placeholder = placeholder || '';
+    input.readOnly = true;
+    wrap.append(input);
+    unit.append(wrap);
+  }
+  if (own.length) unit.append(
+    el('p', `Bewegtes Gewicht: ${amount(weightOf(own))} kg · Wiederholungen: ${own.reduce((sum, s) => sum + s.reps, 0)}`),
+    setList(own, true));
+  $('unitContent').replaceChildren(unit);
+  $('unitDialog').showModal();
+}
+$('unitClose').onclick = () => $('unitDialog').close();
+function statLine(label, value, kind, action) {
+  const line = el(action ? 'button' : 'p');
+  if (action) {
+    line.type = 'button';
+    line.onclick = action;
+    kind = 'link';
+  }
+  if (kind) line.className = kind;
+  line.append(el('span', label), el('span', value));
+  return line;
+}
+function statBox(title, rows, color) {
+  const box = el('div');
+  box.className = 'stat';
+  if (color) box.style.cssText = `--c:${color}`;
+  box.append(el('h3', title), ...rows.map(([label, value, kind, inner, action]) => {
+    if (inner) {   // Zeile mit ausklappbarer Liste
+      const drop = el('details'), head = el('summary');
+      head.append(el('span', `${label} ▾`), el('span', value));
+      drop.append(head, ...inner.map(([plan, count]) => statLine(plan, count, 'sub')));
+      return drop;
+    }
+    return statLine(label, value, kind, action);
+  }));
+  return box;
+}
+function renderStats() {
+  const finished = sessions.filter(t => t.end);
+  const setsOf = t => sets.filter(x => x.session === t.start);
+  // Intensivste Einheit je Kategorie
+  const best = [['Brust', 'kg'], ['Rücken', 'kg'], ['Laufen', 'kcal'], ['Radfahren', 'kcal']].map(([plan, unit]) => {
+    const ranked = finished.filter(t => planName(t.plan) === plan)
+      .map(t => ({t, value: unit === 'kg' ? weightOf(setsOf(t)) : num(dataOf(t)?.kcal)}))
+      .filter(x => x.value > 0).sort((a, b) => b.value - a.value);
+    if (!ranked.length) return [plan, '–'];
+    const t = ranked[0].t;
+    const date = new Date(t.start).toLocaleDateString('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric'});
+    return [plan, date, '', null, () => showUnit(t)];
+  });
+  const monthKey = time => new Date(time).getFullYear() * 12 + new Date(time).getMonth();
+  const loose = sets.filter(x => !sessions.some(t => t.start === x.session));
+  const months = [...new Set([...finished.map(t => monthKey(t.start)), ...loose.map(x => monthKey(x.time))])].sort((a, b) => b - a);
+  const keysOfYear = y => months.filter(key => Math.floor(key / 12) === y);
+  const years = [...new Set([new Date().getFullYear(), ...months.map(key => Math.floor(key / 12))])].sort((a, b) => b - a);
+  if (!years.includes(statSel.year)) statSel.year = years[0];
+  if (!keysOfYear(statSel.year).includes(statSel.month)) statSel.month = 'all';
+  options($('statYear'), years.map(y => [y, String(y)]), statSel.year);
+  options($('statMonth'), [['all', 'Alle Monate'], ...keysOfYear(statSel.year).map(key => [key, monthName(key % 12)])], statSel.month);
+  // Gleicher Aufbau für Jahr und Monat
+  const summary = (title, keys, color) => {
+    const own = finished.filter(t => keys.includes(monthKey(t.start)));
+    const counts = {};
+    own.forEach(t => counts[planName(t.plan)] = (counts[planName(t.plan)] || 0) + 1);
+    const weight = plan => weightOf(own.filter(t => !plan || planName(t.plan) === plan).flatMap(setsOf));
+    const kcal = own.reduce((sum, t) => sum + num(dataOf(t)?.kcal), 0);
+    const fat = own.reduce((sum, t) => sum + (fatKcal(dataOf(t)?.kcal, dataOf(t)?.fett) || 0), 0);
+    return statBox(title, [
+      ['Trainingszeit', duration(own.reduce((sum, t) => sum + secondsOf(t), 0))],
+      ['Trainings gesamt', String(own.length), '', Object.entries(counts).map(([plan, count]) => [plan, `${count} ×`])],
+      ['Verbrannte kcal', `${amount(kcal)} kcal`, 'gap'],
+      ['Fett', `${amount(fat)} kcal`],
+      ['Gewicht Brust', `${amount(weight('Brust'))} kg`, 'gap'],
+      ['Gewicht Rücken', `${amount(weight('Rücken'))} kg`],
+      ['Gewicht gesamt', `${amount(weight() + weightOf(loose.filter(x => keys.includes(monthKey(x.time)))))} kg`, 'rule']
+    ], color);
+  };
+  const boxes = keysOfYear(statSel.year).filter(key => statSel.month === 'all' || key === statSel.month)
+    .map(key => summary(`${monthName(key % 12)} ${statSel.year}`, [key]));
+  $('statistics').replaceChildren(summary(`Jahresübersicht ${statSel.year}`, keysOfYear(statSel.year), '#c98a00'),
+    statBox('Intensivste Einheit', best, 'var(--accent)'),
+    ...(boxes.length ? boxes : [el('p', 'Noch keine beendeten Trainings in diesem Jahr.')]));
+}
+const statSel = {year: new Date().getFullYear(), month: 'all'};
+$('statYear').onchange = $('statMonth').onchange = () => {
+  statSel.year = Number($('statYear').value);
+  statSel.month = $('statMonth').value === 'all' ? 'all' : Number($('statMonth').value);
+  renderStats();
+};
+function showPage(page) {
+  for (const name of ['Train', 'Cal', 'Stat']) {
+    $('page' + name).hidden = name !== page;
+    $('tab' + name).ariaCurrent = String(name === page);
+  }
+  if (page === 'Cal') renderCalendar();
+  window.scrollTo(0, 0);
+  if (page === 'Stat') renderStats();
+}
+$('tabTrain').onclick = () => showPage('Train');
+$('tabCal').onclick = () => showPage('Cal');
+$('tabStat').onclick = () => showPage('Stat');
 
-const noteFor = name => notes[name] ?? Object.values(EXERCISES).flat().find(x => x[0] === name)?.[1] ?? '';
+
+const fixedExercises = () => Object.values(EXERCISES).flat();
+const noteFor = name => notes[name] ?? fixedExercises().find(x => nameOf(x[0]) === name)?.[1] ?? '';
+
+// Benennt eine Übung überall um: Karten, Verlauf, Kalender
+function rename(old, value) {
+  const next = value.trim();
+  if (!next || next === old) return render();
+  const all = [...sets.map(s => s.name), ...fixedExercises().map(x => nameOf(x[0])), ...Object.values(plans).flat(), ...added];
+  if (all.some(n => n !== old && n.toLowerCase() === next.toLowerCase())) {
+    alert('Diesen Namen gibt es schon.');
+    return render();
+  }
+  const note = noteFor(old);
+  for (const [standard] of fixedExercises()) if (nameOf(standard) === old) names[standard] = next;
+  delete notes[old];
+  notes[next] = note;
+  for (const key in plans) plans[key] = plans[key].map(n => n === old ? next : n);
+  sets.forEach(s => { if (s.name === old) s.name = next; });
+  added = added.map(n => n === old ? next : n);
+  save(); render();
+}
+function nameInput(name) {
+  const input = el('input');
+  input.className = 'name';
+  input.value = name;
+  input.ariaLabel = `Name der Übung ${name}`;
+  input.onchange = () => rename(name, input.value);
+  return input;
+}
 
 // Eine Zeile für Satz nr: speichert, sobald Gewicht und Wiederholungen ausgefüllt sind
 function setRow(name, nr) {
@@ -270,7 +660,7 @@ function exerciseCard(name) {
     if (t) sets.filter(s => s.session === t.start && s.name === name).forEach(s => s.note = notes[name]);
     save(); render(true);
   };
-  card.append(el('h3', name), note);
+  card.append(nameInput(name), note);
   const t = running();
   const count = Math.max(3, ...sets.filter(s => t && s.session === t.start && s.name === name).map(s => s.nr || 0));
   for (let nr = 1; nr <= count; nr++) card.append(setRow(name, nr));
@@ -318,45 +708,76 @@ function newCard() {
   card.append(input, row);
   return card;
 }
+function planEditor() {
+  const plan = $('plan').value;
+  const cards = listOf(plan).map(name => {
+    const card = el('div'), note = el('input'), remove = el('button', 'Aus Plan entfernen');
+    card.className = 'ex';
+    note.className = 'note';
+    note.value = noteFor(name);
+    note.placeholder = 'Bemerkung';
+    note.onchange = () => { notes[name] = note.value.trim(); save(); };
+    remove.type = 'button';
+    remove.className = 'danger';
+    remove.onclick = () => {
+      if (!confirm(`"${name}" aus dem Plan ${plan} entfernen? Gespeicherte Sätze bleiben erhalten.`)) return;
+      plans[plan] = listOf(plan).filter(n => n !== name);
+      save(); render();
+    };
+    card.append(nameInput(name), note, remove);
+    return card;
+  });
+  const add = el('div'), input = el('input'), button = el('button', 'Übung hinzufügen');
+  add.className = 'ex';
+  input.placeholder = 'Neue Übung';
+  input.setAttribute('list', 'names');
+  button.type = 'button';
+  button.onclick = () => {
+    const typed = input.value.trim();
+    if (!typed) return;
+    if (listOf(plan).some(n => n.toLowerCase() === typed.toLowerCase())) return alert('Diese Übung ist schon im Plan.');
+    const known = [...sets.map(s => s.name), ...fixedExercises().map(x => nameOf(x[0])), ...Object.values(plans).flat()]
+      .find(n => n.toLowerCase() === typed.toLowerCase());
+    plans[plan] = [...listOf(plan), known || typed];
+    save(); render();
+  };
+  add.append(input, button);
+  return [...cards, add];
+}
+$('edit').onclick = () => { editing = !editing; renderExercises(); };
+
 function renderExercises() {
   const t = running();
-  if (!t) added = [];
-  const fixed = (EXERCISES[$('plan').value] || []).map(x => x[0]);
+  $('edit').hidden = !!t;
+  $('edit').textContent = editing ? 'Fertig' : 'Bearbeiten';
+  if (!t) {
+    added = [];
+    return $('exercises').replaceChildren(...(editing ? planEditor() : []));
+  }
+  const fixed = listOf($('plan').value);
   const own = t ? sets.filter(s => s.session === t.start).map(s => s.name) : [];
-  const names = [...new Set([...fixed, ...own, ...added])];
-  $('exercises').replaceChildren(...names.map(exerciseCard), newCard());
+  const shown = [...new Set([...fixed, ...own, ...added])];
+  $('exercises').replaceChildren(...shown.map(exerciseCard), newCard());
 }
 $('plan').onchange = renderExercises;
 
 function render(keepInputs) {
-  $('names').replaceChildren(...[...new Set([...Object.values(EXERCISES).flat().map(x => x[0]), ...sets.map(s => s.name)])].map(n => new Option(n)));
+  $('names').replaceChildren(...[...new Set([...fixedExercises().map(x => nameOf(x[0])), ...Object.values(plans).flat(), ...sets.map(s => s.name)])].map(n => new Option(n)));
   const active = running();
   $('start').disabled = $('plan').disabled = !!active;
   $('stop').disabled = !active;
   if (active) $('plan').value = planName(active.plan);
   $('status').textContent = active
     ? `${planName(active.plan)} läuft seit ${day(active.start)}, ${clock(active.start)} Uhr`
-    : 'Starte ein Training, um Sätze zu speichern.';
+    : '';
+  $('status').hidden = !active;
 
-  const box = $('history');
-  box.replaceChildren();
-  for (const t of [...sessions].reverse()) {
-    let time = `${day(t.start)}, ${clock(t.start)}`;
-    time += t.end ? ` bis ${clock(t.end)} Uhr (${Math.round((t.end - t.start) / 60000)} min)` : ' Uhr, läuft';
-    const h = el('h2', `${planName(t.plan)}: ${time} `);
-    h.append(delButton('Dieses Training mit allen Sätzen löschen?', () => {
-      sessions = sessions.filter(x => x !== t);
-      sets = sets.filter(s => s.session !== t.start);
-    }));
-    box.append(h, setList(sets.filter(s => s.session === t.start)));
-  }
-  const rest = sets.filter(s => !sessions.some(t => t.start === s.session));
-  if (rest.length) box.append(el('h2', 'Sätze ohne Training'), setList(rest));
   if (!keepInputs) renderExercises();
   renderCalendar();
 }
 $('start').onclick = () => {
   if (running()) return;
+  editing = false;
   sessions.push({plan: $('plan').value, start: Date.now(), end: null});
   save(); render();
 };
@@ -365,9 +786,19 @@ $('stop').onclick = () => {
   if (!t || !confirm('Training beenden?')) return;
   t.end = Date.now();
   save(); render();
+  showSummary(t);
 };
+function showSummary(t) {
+  const own = sets.filter(s => s.session === t.start);
+  const seconds = Math.round((t.end - t.start) / 1000);
+  $('sumTime').textContent = `Zeit: ${[seconds / 3600, seconds % 3600 / 60, seconds % 60].map(n => pad(Math.floor(n))).join(':')}`;
+  $('sumWeight').textContent = `Gesamt bewegtes Gewicht: ${own.reduce((sum, s) => sum + s.kg * s.reps, 0).toLocaleString('de-DE')} kg`;
+  $('sumReps').textContent = `Wiederholungen: ${own.reduce((sum, s) => sum + s.reps, 0)}`;
+  $('doneDialog').showModal();
+}
+$('doneClose').onclick = () => $('doneDialog').close();
 $('export').onclick = async () => {
-  const file = new File([JSON.stringify({sets, sessions, notes})], 'training-sicherung.json', {type: 'application/json'});
+  const file = new File([JSON.stringify({sets, sessions, notes, names, plans})], 'training-sicherung.json', {type: 'application/json'});
   if (navigator.canShare?.({files: [file]})) return navigator.share({files: [file]}).catch(() => {});
   const a = el('a');
   a.href = URL.createObjectURL(file);
@@ -383,7 +814,7 @@ $('file').onchange = async e => {
     if (!Array.isArray(trainings) || !trainings.every(t => t && typeof t.plan === 'string' && Number.isFinite(t.start) && (t.end === null || Number.isFinite(t.end)))) throw 0;
     if (!Array.isArray(data) || !data.every(s => s && typeof s.name === 'string' && Number.isFinite(s.kg) && Number.isFinite(s.reps) && Number.isFinite(s.time))) throw 0;
     if (confirm(`Aktuelle Daten durch ${data.length} Sätze aus der Sicherung ersetzen?`)) {
-      sets = data; sessions = trainings; notes = raw.notes || notes; save(); render();
+      sets = data; sessions = trainings; notes = raw.notes || notes; names = raw.names || {}; plans = raw.plans || {}; migrate(); save(); render();
     }
   } catch { alert('Das ist keine gültige Sicherungsdatei.'); }
   e.target.value = '';
